@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Diego SkinBot — Offline Skin Generator + Editor</title>
+  <style>
+    :root{
+      --bg:#070a08;
+      --card:#0c120e;
+      --card2:#0a0f0b;
+      --line:#16301f;
+      --text:#e8fff0;
+      --muted:#9dc7ad;
+      --green:#24e07a;
+      --green2:#1bbd64;
+      --danger:#ff4d4d;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text); background: radial-gradient(1200px 700px at 20% 10%, rgba(36,224,122,.15), transparent 60%),
+                           radial-gradient(900px 600px at 90% 20%, rgba(36,224,122,.09), transparent 55%),
+                           var(--bg);
+      overflow-x:hidden;
+    }
+    .topbar{
+      position:sticky; top:0; z-index:20;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 16px; border-bottom:1px solid var(--line);
+      background: rgba(7,10,8,.7); backdrop-filter: blur(10px);
+    }
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{
+      width:38px; height:38px; border-radius:12px;
+      background: linear-gradient(135deg, rgba(36,224,122,.25), rgba(36,224,122,.05));
+      border:1px solid rgba(36,224,122,.35);
+      display:grid; place-items:center; font-weight:900; color:var(--green);
+      box-shadow: 0 10px 30px rgba(36,224,122,.12);
+    }
+    .title{font-weight:900; letter-spacing:.2px}
+    .subtitle{font-size:12px; color:var(--muted); margin-top:2px}
+
+    .layout{
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      min-height: calc(100vh - 70px);
+    }
+    @media (max-width: 980px){
+      .layout{grid-template-columns: 1fr}
+      .pane.editor{border-left:none; border-top:1px solid var(--line)}
+    }
+
+    .pane{
+      padding:14px;
+    }
+    .pane.chat{
+      border-right:1px solid var(--line);
+    }
+    .pane.editor{
+      border-left:1px solid var(--line);
+    }
+    @media (max-width: 980px){
+      .pane.chat{border-right:none}
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(36,224,122,.05), transparent 30%), var(--card);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .chatWrap{
+      display:flex; flex-direction:column; height: calc(100vh - 110px);
+      overflow:hidden;
+    }
+    .chatHeader{
+      padding:14px 14px 10px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    }
+    .chatHeader h2{margin:0; font-size:16px}
+    .pill{
+      font-size:12px; color:var(--muted);
+      padding:6px 10px; border-radius:999px;
+      border:1px solid rgba(36,224,122,.25);
+      background: rgba(36,224,122,.06);
+      white-space:nowrap;
+    }
+
+    .chatList{
+      padding:10px;
+      overflow:auto;
+      flex:1;
+    }
+    .msg{
+      display:flex; gap:10px; margin:10px 0;
+    }
+    .avatar{
+      width:34px; height:34px; border-radius:12px;
+      border:1px solid rgba(36,224,122,.25);
+      background: rgba(36,224,122,.08);
+      display:grid; place-items:center; color:var(--green); font-weight:900;
+      flex:0 0 auto;
+    }
+    .bubble{
+      flex:1;
+      padding:10px 10px 8px;
+      border-radius: 16px;
+      border:1px solid rgba(36,224,122,.18);
+      background: var(--card2);
+    }
+    .meta{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      color:var(--muted); font-size:12px; margin-bottom:6px;
+    }
+    .text{white-space:pre-wrap; line-height:1.25}
+    .actions{
+      display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;
+    }
+    .btn{
+      border-radius:12px;
+      padding:8px 10px;
+      border:1px solid rgba(36,224,122,.22);
+      background: rgba(36,224,122,.08);
+      color:var(--text);
+      font-weight:700;
+      cursor:pointer;
+      transition:.15s transform, .15s background, .15s border;
+      user-select:none;
+    }
+    .btn:hover{transform: translateY(-1px); background: rgba(36,224,122,.12); border-color: rgba(36,224,122,.35)}
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(36,224,122,.23), rgba(36,224,122,.10));
+      border-color: rgba(36,224,122,.45);
+      color: var(--text);
+    }
+    .btn.danger{
+      background: rgba(255,77,77,.10);
+      border-color: rgba(255,77,77,.35);
+      color:#ffd7d7;
+    }
+    .btn.small{padding:6px 8px; font-size:12px; border-radius:10px}
+    .btn.ghost{
+      background: transparent;
+      border-color: rgba(255,255,255,.12);
+      color: var(--muted);
+    }
+
+    .reactions{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap}
+    .react{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 9px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      cursor:pointer; user-select:none;
+      font-weight:800; font-size:12px;
+    }
+    .react.active{
+      border-color: rgba(36,224,122,.45);
+      background: rgba(36,224,122,.10);
+      color: var(--text);
+    }
+    .react .count{color:var(--muted); font-weight:900}
+
+    .preview{
+      margin-top:10px;
+      display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap;
+    }
+    .thumb{
+      width:120px; height:120px; border-radius:18px;
+      border:1px solid rgba(36,224,122,.25);
+      background: rgba(0,0,0,.35);
+      display:grid; place-items:center; overflow:hidden;
+    }
+    .thumb img{width:100%; height:100%; object-fit:cover; image-rendering:auto}
+
+    .composer{
+      border-top:1px solid var(--line);
+      padding:10px;
+      display:flex; gap:10px;
+      background: rgba(0,0,0,.15);
+    }
+    .input{
+      flex:1;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(36,224,122,.22);
+      background: rgba(0,0,0,.25);
+      color:var(--text);
+      outline:none;
+    }
+    .input:focus{border-color: rgba(36,224,122,.5); box-shadow: 0 0 0 3px rgba(36,224,122,.12)}
+    .send{
+      padding:10px 14px;
+      border-radius:14px;
+      font-weight:900;
+      border:1px solid rgba(36,224,122,.5);
+      background: rgba(36,224,122,.12);
+      color:var(--text);
+      cursor:pointer;
+    }
+
+    /* Editor */
+    .editorWrap{
+      padding:14px;
+    }
+    .editorHeader{
+      padding:14px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .editorHeader h2{margin:0; font-size:16px}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .kbd{
+      padding:6px 10px; border-radius:12px;
+      border:1px solid rgba(36,224,122,.25);
+      background: rgba(36,224,122,.06);
+      color: var(--muted);
+      font-weight:900; font-size:12px;
+    }
+    .toolRow{
+      padding:12px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .toolGroup{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+      padding-right:10px; border-right:1px solid rgba(255,255,255,.08);
+    }
+    .toolGroup:last-child{border-right:none}
+    .label{
+      font-size:12px; color:var(--muted); font-weight:900;
+      margin-right:6px;
+    }
+    .mini{
+      height:36px;
+      border-radius:12px;
+      border:1px solid rgba(36,224,122,.22);
+      background: rgba(0,0,0,.25);
+      color:var(--text);
+      padding:0 10px;
+      outline:none;
+    }
+    .mini[type="color"]{padding:0; width:46px}
+    .mini[type="range"]{padding:0; width:140px}
+    .canvasZone{
+      display:grid; grid-template-columns: 1fr 260px;
+      gap:12px; padding:12px;
+    }
+    @media (max-width: 980px){
+      .canvasZone{grid-template-columns: 1fr}
+    }
+    .stage{
+      border-radius: var(--radius);
+      border:1px solid rgba(36,224,122,.18);
+      background: radial-gradient(800px 500px at 10% 10%, rgba(36,224,122,.08), transparent 60%),
+                  rgba(0,0,0,.25);
+      padding:12px;
+      display:grid; place-items:center;
+      min-height: 420px;
+    }
+    canvas{
+      width:min(520px, 90vw);
+      height:auto;
+      border-radius: 24px;
+      border:1px solid rgba(36,224,122,.25);
+      background: transparent;
+      touch-action:none;
+    }
+    .side{
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      padding:12px;
+    }
+    .side h3{margin:0 0 8px; font-size:14px}
+    .list{
+      display:flex; flex-direction:column; gap:8px;
+      max-height: 360px;
+      overflow:auto;
+      padding-right:6px;
+    }
+    .layer{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      cursor:pointer;
+    }
+    .layer.active{
+      border-color: rgba(36,224,122,.45);
+      background: rgba(36,224,122,.08);
+    }
+    .layer small{color:var(--muted)}
+    .hint{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.25;
+    }
+    .footLinks{
+      margin-top:10px;
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .alink{
+      color:var(--muted); font-weight:900;
+      text-decoration:none;
+      border-bottom:1px dashed rgba(36,224,122,.35);
+    }
+    .alink:hover{color:var(--text)}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">D</div>
+      <div>
+        <div class="title">Diego SkinBot</div>
+        <div class="subtitle">Offline prompt → pro skins + editor (no API)</div>
+      </div>
+    </div>
+    <div class="row">
+      <span class="kbd">Prompt tips: “neon galaxy”, “green camo”, “gold metal”, “glitch cyber”, “stripes + eyes”</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- CHAT -->
+    <section class="pane chat">
+      <div class="card chatWrap">
+        <div class="chatHeader">
+          <div>
+            <h2>Chat</h2>
+            <div class="subtitle">Type any prompt. SkinBot generates a skin you can edit.</div>
+          </div>
+          <span class="pill">Copy • Edit • React • Delete</span>
+        </div>
+
+        <div class="chatList" id="chatList"></div>
+
+        <div class="composer">
+          <input class="input" id="promptInput" placeholder="Describe your skin… (example: “neon green galaxy with small eyes”)"
+                 autocomplete="off" />
+          <button class="send" id="sendBtn">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section class="pane editor">
+      <div class="card">
+        <div class="editorHeader">
+          <div>
+            <h2>Skin Editor</h2>
+            <div class="subtitle">Draw / erase / add text / stickers / upload overlay → export PNG</div>
+          </div>
+          <div class="row">
+            <button class="btn small ghost" id="clearDraw">Clear draw</button>
+            <button class="btn small ghost" id="undoBtn">Undo</button>
+            <button class="btn small ghost" id="redoBtn">Redo</button>
+            <button class="btn small primary" id="export512">Export 512 PNG</button>
+            <button class="btn small primary" id="export1024">Export 1024 PNG</button>
+          </div>
+        </div>
+
+        <div class="toolRow">
+          <div class="toolGroup">
+            <span class="label">Tool</span>
+            <button class="btn small" data-tool="brush">Brush</button>
+            <button class="btn small" data-tool="eraser">Eraser</button>
+            <button class="btn small" data-tool="text">Text</button>
+            <button class="btn small" data-tool="sticker">Sticker</button>
+          </div>
+
+          <div class="toolGroup">
+            <span class="label">Color</span>
+            <input class="mini" id="color" type="color" value="#24e07a"/>
+            <span class="label">Size</span>
+            <input class="mini" id="size" type="range" min="2" max="60" value="18"/>
+            <span class="kbd" id="sizeLabel">18px</span>
+          </div>
+
+          <div class="toolGroup">
+            <span class="label">Text</span>
+            <input class="mini" id="textValue" placeholder="Type text…" value="D" maxlength="14"/>
+            <span class="label">Sticker</span>
+            <select class="mini" id="stickerValue">
+              <option>💚</option><option>🔥</option><option>⚡</option><option>👑</option>
+              <option>😈</option><option>🟢</option><option>⭐</option><option>🧊</option><option>🌌</option>
+            </select>
+          </div>
+
+          <div class="toolGroup">
+            <span class="label">Overlay</span>
+            <input class="mini" id="upload" type="file" accept="image/*"/>
+          </div>
+        </div>
+
+        <div class="canvasZone">
+          <div class="stage">
+            <canvas id="c" width="1024" height="1024"></canvas>
+          </div>
+
+          <div class="side">
+            <h3>Layers</h3>
+            <div class="list" id="layerList"></div>
+
+            <div class="hint">
+              <b>How it works:</b> SkinBot creates a high-quality base layer from your prompt.
+              You can draw on top, erase, add text/stickers, or upload an overlay.
+              Export keeps a perfect circular skin with transparent background.
+            </div>
+
+            <div class="footLinks">
+              <a class="alink" href="https://www.youtube.com/@Dasgar.Youtube" target="_blank" rel="noreferrer">YouTube</a>
+              <a class="alink" href="https://discord.gg/qz9krtVHs" target="_blank" rel="noreferrer">Discord</a>
+              <a class="alink" href="https://www.instagram.com/7d_flt?igsh=MXh5Zm15Y2YweGtubQ%3D%3D" target="_blank" rel="noreferrer">Instagram</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+/* ============================================================
+   Diego SkinBot — Offline procedural prompt-to-skin generator
+   + Chat UI with copy/edit/react/delete
+   + Professional canvas editor + export circle PNG
+   ============================================================ */
+
+/* -------------------- Utils -------------------- */
+const $ = (s)=>document.querySelector(s);
+const chatList = $("#chatList");
+const promptInput = $("#promptInput");
+const sendBtn = $("#sendBtn");
+
+function nowTime(){
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+
+function hashStr(str){
+  // simple stable hash
+  let h = 2166136261;
+  for (let i=0;i<str.length;i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function mulberry32(seed){
+  return function(){
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t>>>15), t | 1);
+    t ^= t + Math.imul(t ^ (t>>>7), t | 61);
+    return ((t ^ (t>>>14)) >>> 0) / 4294967296;
+  };
+}
+function pick(rng, arr){ return arr[Math.floor(rng()*arr.length)]; }
+
+async function copyToClipboard(text){
+  try{ await navigator.clipboard.writeText(text); }
+  catch{ /* ignore */ }
+}
+
+/* -------------------- State (chat) -------------------- */
+let messages = JSON.parse(localStorage.getItem("diego_skinbot_msgs") || "null") || [];
+function saveMsgs(){ localStorage.setItem("diego_skinbot_msgs", JSON.stringify(messages)); }
+
+const REACTS = ["👍","🔥","💚","😂"];
+
+function addMessage(role, text, extra={}){
+  const id = crypto.randomUUID();
+  const msg = {
+    id, role, text,
+    time: nowTime(),
+    reactions: {}, // {emoji: count}, toggled by user
+    ...extra
+  };
+  messages.push(msg);
+  saveMsgs();
+  renderChat();
+  scrollChatBottom();
+  return msg;
+}
+function scrollChatBottom(){
+  chatList.scrollTop = chatList.scrollHeight;
+}
+
+/* -------------------- Procedural Skin Generator -------------------- */
+const COLOR_MAP = {
+  green:"#24e07a", neon:"#24e07a", lime:"#6cff6c", emerald:"#1bbd64",
+  black:"#0b0f0c", dark:"#0b0f0c", white:"#ffffff", gray:"#a0a0a0",
+  red:"#ff3b3b", pink:"#ff4fd8", purple:"#a259ff", violet:"#8f4bff",
+  blue:"#3aa7ff", cyan:"#39ffd7", aqua:"#2dffd5", yellow:"#ffd84a",
+  gold:"#ffcc57", orange:"#ff7a2f", silver:"#d7d7d7"
+};
+
+function parsePrompt(prompt){
+  const p = (prompt||"").toLowerCase();
+  const words = p.match(/[a-z]+/g) || [];
+  const colors = [];
+  for (const w of words){
+    if (COLOR_MAP[w]) colors.push(COLOR_MAP[w]);
+  }
+
+  const has = (k)=>p.includes(k);
+
+  const patterns = [];
+  if (has("galaxy")||has("space")||has("nebula")||has("stars")) patterns.push("galaxy");
+  if (has("camo")||has("camouflage")) patterns.push("camo");
+  if (has("stripe")||has("stripes")) patterns.push("stripes");
+  if (has("glitch")||has("cyber")||has("digital")) patterns.push("glitch");
+  if (has("metal")||has("chrome")||has("steel")) patterns.push("metal");
+  if (has("carbon")||has("fiber")) patterns.push("carbon");
+  if (has("lava")||has("magma")) patterns.push("lava");
+  if (has("ice")||has("frost")) patterns.push("ice");
+  if (has("gradient")) patterns.push("gradient");
+
+  const addEyes = has("eyes") || has("face") || has("cute");
+  const addGlow = has("glow") || has("neon");
+
+  // text: detect text:"..." or quoted text
+  let text = "";
+  const m1 = p.match(/text\s*:\s*["']([^"']+)["']/i);
+  const m2 = p.match(/["']([^"']{1,14})["']/);
+  if (m1) text = m1[1].slice(0,14);
+  else if (m2) text = m2[1].slice(0,14);
+
+  return { colors, patterns, addEyes, addGlow, text };
+}
+
+function drawNoise(ctx, rng, alpha=0.08){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  const img = ctx.getImageData(0,0,w,h);
+  const d = img.data;
+  for (let i=0;i<d.length;i+=4){
+    const n = Math.floor(rng()*255);
+    d[i]   = clamp(d[i]   + (n-128)*alpha, 0, 255);
+    d[i+1] = clamp(d[i+1] + (n-128)*alpha, 0, 255);
+    d[i+2] = clamp(d[i+2] + (n-128)*alpha, 0, 255);
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function ringShade(ctx, baseColor, glow){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.save();
+  const g = ctx.createRadialGradient(w/2,h/2,w*0.25,w/2,h/2,w*0.55);
+  g.addColorStop(0, "rgba(255,255,255,0)");
+  g.addColorStop(0.65, "rgba(0,0,0,0.25)");
+  g.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,w,h);
+
+  // rim highlight
+  const rim = ctx.createRadialGradient(w*0.35,h*0.3, w*0.02, w*0.35,h*0.3, w*0.55);
+  rim.addColorStop(0, "rgba(255,255,255,0.35)");
+  rim.addColorStop(0.35, "rgba(255,255,255,0.08)");
+  rim.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = rim;
+  ctx.fillRect(0,0,w,h);
+
+  if (glow){
+    ctx.globalCompositeOperation = "screen";
+    ctx.shadowColor = baseColor;
+    ctx.shadowBlur = 40;
+    ctx.strokeStyle = baseColor;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(w/2,h/2,w*0.46,0,Math.PI*2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function patternStripes(ctx, rng, c1, c2){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  const rot = (rng()*Math.PI) - Math.PI/2;
+  ctx.rotate(rot);
+  ctx.translate(-w/2,-h/2);
+  const stripeW = 40 + rng()*90;
+  for (let x=-w; x<w*2; x+=stripeW){
+    ctx.fillStyle = (Math.floor(x/stripeW)%2===0)? c1 : c2;
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(x,0,stripeW*0.7,h);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function patternCamo(ctx, rng, palette){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  for (let i=0;i<180;i++){
+    const x = rng()*w, y = rng()*h;
+    const r = 40 + rng()*160;
+    ctx.fillStyle = pick(rng, palette);
+    ctx.beginPath();
+    const bumps = 6 + Math.floor(rng()*8);
+    for (let j=0;j<bumps;j++){
+      const a = (j/bumps)*Math.PI*2;
+      const rr = r*(0.5 + rng()*0.6);
+      ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function patternGalaxy(ctx, rng, c1, c2){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  // nebula
+  for (let i=0;i<40;i++){
+    const x = rng()*w, y = rng()*h;
+    const r = 120 + rng()*340;
+    const g = ctx.createRadialGradient(x,y, 0, x,y,r);
+    g.addColorStop(0, `rgba(${hexToRgb(c1).r},${hexToRgb(c1).g},${hexToRgb(c1).b},0.25)`);
+    g.addColorStop(0.5, `rgba(${hexToRgb(c2).r},${hexToRgb(c2).g},${hexToRgb(c2).b},0.10)`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,w,h);
+  }
+  // stars
+  ctx.globalAlpha = 0.9;
+  for (let i=0;i<1800;i++){
+    const x=rng()*w, y=rng()*h;
+    const s = (rng()<0.97)? 1 : 2 + rng()*2.5;
+    ctx.fillStyle = (rng()<0.6)? "rgba(255,255,255,0.7)" : `rgba(160,220,255,0.65)`;
+    ctx.fillRect(x,y,s,s);
+  }
+  ctx.restore();
+}
+
+function patternGlitch(ctx, rng, palette){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  for (let i=0;i<90;i++){
+    const x=rng()*w, y=rng()*h;
+    const rw = 40 + rng()*260;
+    const rh = 6 + rng()*26;
+    ctx.fillStyle = pick(rng, palette);
+    ctx.fillRect(x,y,rw,rh);
+  }
+  ctx.globalAlpha = 0.35;
+  for (let i=0;i<45;i++){
+    const x=rng()*w, y=rng()*h;
+    const rw = 60 + rng()*380;
+    const rh = 18 + rng()*60;
+    ctx.strokeStyle = pick(rng, palette);
+    ctx.lineWidth = 2 + rng()*4;
+    ctx.strokeRect(x,y,rw,rh);
+  }
+  ctx.restore();
+}
+
+function patternMetal(ctx, rng, tint){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  // brushed metal lines
+  ctx.globalAlpha = 0.35;
+  for (let y=0;y<h;y+=2){
+    const v = 140 + Math.floor(rng()*80);
+    ctx.strokeStyle = `rgba(${v},${v},${v},0.08)`;
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(w,y);
+    ctx.stroke();
+  }
+  // specular streak
+  const g = ctx.createLinearGradient(0,0,w,0);
+  g.addColorStop(0,"rgba(255,255,255,0)");
+  g.addColorStop(0.35,`rgba(${hexToRgb(tint).r},${hexToRgb(tint).g},${hexToRgb(tint).b},0.10)`);
+  g.addColorStop(0.55,"rgba(255,255,255,0.25)");
+  g.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,w,h);
+  ctx.restore();
+}
+
+function patternCarbon(ctx, rng){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.globalAlpha=0.25;
+  const step = 34;
+  for (let y=0;y<h+step;y+=step){
+    for (let x=0;x<w+step;x+=step){
+      const off = ((Math.floor(y/step)%2)===0)? 0 : step/2;
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.fillRect(x+off,y, step*0.55, step*0.55);
+    }
+  }
+  ctx.restore();
+}
+
+function patternLava(ctx, rng, c1, c2){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.globalAlpha=0.75;
+  for (let i=0;i<140;i++){
+    const x=rng()*w, y=rng()*h;
+    const r= 20 + rng()*120;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, `rgba(${hexToRgb(c2).r},${hexToRgb(c2).g},${hexToRgb(c2).b},0.45)`);
+    g.addColorStop(0.6, `rgba(${hexToRgb(c1).r},${hexToRgb(c1).g},${hexToRgb(c1).b},0.18)`);
+    g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,w,h);
+  }
+  ctx.restore();
+}
+
+function patternIce(ctx, rng, c1, c2){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.globalAlpha=0.55;
+  for (let i=0;i<120;i++){
+    const x=rng()*w, y=rng()*h;
+    const len= 50 + rng()*260;
+    const ang= rng()*Math.PI*2;
+    ctx.strokeStyle = (rng()<0.5)? c1 : c2;
+    ctx.lineWidth = 1 + rng()*3;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(ang)*len, y+Math.sin(ang)*len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function addEyes(ctx, rng){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  const x = w/2, y = h/2;
+  const sep = 170 + rng()*60;
+  const ey = y - 40 + rng()*40;
+  const r = 60 + rng()*18;
+
+  // shadow
+  ctx.globalAlpha=0.25;
+  ctx.fillStyle="rgba(0,0,0,0.45)";
+  ctx.beginPath(); ctx.ellipse(x-sep/2, ey+12, r*0.95, r*0.78, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+sep/2, ey+12, r*0.95, r*0.78, 0, 0, Math.PI*2); ctx.fill();
+
+  // whites
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(245,255,250,0.92)";
+  ctx.beginPath(); ctx.ellipse(x-sep/2, ey, r, r*0.78, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+sep/2, ey, r, r*0.78, 0, 0, Math.PI*2); ctx.fill();
+
+  // pupils
+  const pxOff = (rng()*20)-10;
+  const pyOff = (rng()*16)-8;
+  ctx.fillStyle="rgba(20,30,24,0.92)";
+  ctx.beginPath(); ctx.arc(x-sep/2 + pxOff, ey + pyOff, r*0.28, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+sep/2 + pxOff, ey + pyOff, r*0.28, 0, Math.PI*2); ctx.fill();
+
+  // spec
+  ctx.fillStyle="rgba(255,255,255,0.8)";
+  ctx.beginPath(); ctx.arc(x-sep/2 + pxOff - 12, ey + pyOff - 12, r*0.08, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+sep/2 + pxOff - 12, ey + pyOff - 12, r*0.08, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function addPromptText(ctx, txt, baseColor){
+  if (!txt) return;
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.save();
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="900 120px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto";
+  ctx.shadowColor="rgba(0,0,0,0.45)";
+  ctx.shadowBlur=18;
+  ctx.lineWidth=14;
+  ctx.strokeStyle="rgba(0,0,0,0.35)";
+  ctx.strokeText(txt, w/2, h/2+190);
+  ctx.fillStyle=baseColor;
+  ctx.fillText(txt, w/2, h/2+190);
+  ctx.restore();
+}
+
+function hexToRgb(hex){
+  const h = hex.replace("#","");
+  const n = parseInt(h.length===3 ? h.split("").map(x=>x+x).join("") : h, 16);
+  return {r:(n>>16)&255, g:(n>>8)&255, b:n&255};
+}
+
+function generateSkinDataURL(prompt, seedOverride=null){
+  const seed = seedOverride ?? hashStr(prompt.trim() || "skin") ^ (Date.now()>>>0);
+  const rng = mulberry32(seed);
+  const info = parsePrompt(prompt);
+
+  const c1 = info.colors[0] || pick(rng, ["#24e07a","#39ffd7","#3aa7ff","#a259ff","#ff4fd8","#ffd84a","#ff7a2f"]);
+  const c2 = info.colors[1] || pick(rng, ["#0b0f0c","#0b1420","#071018","#1b0830","#20120b","#101010"]);
+  const c3 = info.colors[2] || pick(rng, ["#ffffff","#d7d7d7","#6cff6c","#ff3b3b","#ffcc57","#8f4bff"]);
+
+  const w = 1024, h = 1024;
+  const base = document.createElement("canvas");
+  base.width=w; base.height=h;
+  const ctx = base.getContext("2d");
+
+  // background gradient
+  const g = ctx.createRadialGradient(w*0.35,h*0.3, 10, w/2,h/2, w*0.62);
+  g.addColorStop(0, c1);
+  g.addColorStop(0.6, c2);
+  g.addColorStop(1, "#050806");
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,w,h);
+
+  // pattern selection
+  const patterns = info.patterns.length ? info.patterns : [pick(rng, ["galaxy","camo","stripes","glitch","metal","carbon","lava","ice","gradient"])];
+  const palette = [c1,c2,c3, "#ffffff", "#24e07a"];
+
+  for (const pat of patterns){
+    if (pat==="stripes") patternStripes(ctx, rng, c1, c3);
+    if (pat==="camo") patternCamo(ctx, rng, [c1,c2,c3, "#102017"]);
+    if (pat==="galaxy") patternGalaxy(ctx, rng, c1, c3);
+    if (pat==="glitch") patternGlitch(ctx, rng, palette);
+    if (pat==="metal") patternMetal(ctx, rng, c1);
+    if (pat==="carbon") patternCarbon(ctx, rng);
+    if (pat==="lava") patternLava(ctx, rng, c2, c1);
+    if (pat==="ice") patternIce(ctx, rng, "#c8f3ff", c1);
+    if (pat==="gradient"){
+      ctx.save();
+      ctx.globalAlpha=0.30;
+      const lg = ctx.createLinearGradient(0,0,w,h);
+      lg.addColorStop(0,c1); lg.addColorStop(0.5,c3); lg.addColorStop(1,c2);
+      ctx.fillStyle=lg; ctx.fillRect(0,0,w,h);
+      ctx.restore();
+    }
+  }
+
+  // polish: noise + shading + rim/glow
+  drawNoise(ctx, rng, 0.07);
+  ringShade(ctx, c1, info.addGlow);
+
+  if (info.addEyes) addEyes(ctx, rng);
+  addPromptText(ctx, info.text, c3);
+
+  // Apply circular mask (Agar-like skin)
+  const out = document.createElement("canvas");
+  out.width=w; out.height=h;
+  const o = out.getContext("2d");
+  o.save();
+  o.beginPath();
+  o.arc(w/2,h/2,w*0.48,0,Math.PI*2);
+  o.closePath();
+  o.clip();
+  o.drawImage(base,0,0);
+  o.restore();
+
+  return { dataURL: out.toDataURL("image/png"), seed, colors:[c1,c2,c3], patterns };
+}
+
+/* -------------------- Editor Layers -------------------- */
+const canvas = $("#c");
+const ctxMain = canvas.getContext("2d");
+
+const layers = [
+  { name:"Base (generated)", kind:"base", canvas: mkLayerCanvas(), visible:true },
+  { name:"Draw", kind:"draw", canvas: mkLayerCanvas(), visible:true },
+  { name:"Overlay", kind:"overlay", canvas: mkLayerCanvas(), visible:true }
+];
+let activeLayer = 1;
+
+function mkLayerCanvas(){
+  const c=document.createElement("canvas");
+  c.width=1024; c.height=1024;
+  return c;
+}
+
+function renderLayersUI(){
+  const list = $("#layerList");
+  list.innerHTML="";
+  layers.forEach((L, idx)=>{
+    const el = document.createElement("div");
+    el.className = "layer" + (idx===activeLayer ? " active":"");
+    el.innerHTML = `
+      <div>
+        <div style="font-weight:900">${L.name}</div>
+        <small>${L.kind}</small>
+      </div>
+      <button class="btn small ghost" data-vis="${idx}">${L.visible ? "Hide":"Show"}</button>
+    `;
+    el.addEventListener("click", (e)=>{
+      if (e.target?.dataset?.vis !== undefined) return;
+      activeLayer = idx;
+      renderLayersUI();
+    });
+    el.querySelector("[data-vis]")?.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      const i = Number(e.target.dataset.vis);
+      layers[i].visible = !layers[i].visible;
+      renderLayersUI();
+      composite();
+    });
+    list.appendChild(el);
+  });
+}
+
+function composite(){
+  ctxMain.clearRect(0,0,1024,1024);
+  for (const L of layers){
+    if (!L.visible) continue;
+    ctxMain.drawImage(L.canvas,0,0);
+  }
+}
+
+/* -------------------- Editor Tools -------------------- */
+let tool = "brush";
+let drawing = false;
+let last = null;
+
+const colorInput = $("#color");
+const sizeInput = $("#size");
+const sizeLabel = $("#sizeLabel");
+const textValue = $("#textValue");
+const stickerValue = $("#stickerValue");
+const upload = $("#upload");
+
+sizeInput.addEventListener("input", ()=> sizeLabel.textContent = `${sizeInput.value}px`);
+
+document.querySelectorAll("[data-tool]").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    tool = b.dataset.tool;
+    document.querySelectorAll("[data-tool]").forEach(x=>x.classList.remove("primary"));
+    b.classList.add("primary");
+  });
+});
+document.querySelector('[data-tool="brush"]').classList.add("primary");
+
+function pointerPos(ev){
+  const rect = canvas.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (ev.clientY - rect.top)  * (canvas.height / rect.height);
+  return {x,y};
+}
+
+/* Undo/Redo for Draw layer (simple image snapshots) */
+let undoStack = [];
+let redoStack = [];
+function snapshot(){
+  const lc = layers[1].canvas.getContext("2d");
+  undoStack.push(lc.getImageData(0,0,1024,1024));
+  if (undoStack.length>20) undoStack.shift();
+  redoStack = [];
+}
+function undo(){
+  if (!undoStack.length) return;
+  const lc = layers[1].canvas.getContext("2d");
+  const cur = lc.getImageData(0,0,1024,1024);
+  redoStack.push(cur);
+  const prev = undoStack.pop();
+  lc.putImageData(prev,0,0);
+  composite();
+}
+function redo(){
+  if (!redoStack.length) return;
+  const lc = layers[1].canvas.getContext("2d");
+  const cur = lc.getImageData(0,0,1024,1024);
+  undoStack.push(cur);
+  const next = redoStack.pop();
+  lc.putImageData(next,0,0);
+  composite();
+}
+
+$("#undoBtn").addEventListener("click", undo);
+$("#redoBtn").addEventListener("click", redo);
+
+$("#clearDraw").addEventListener("click", ()=>{
+  snapshot();
+  const lc = layers[1].canvas.getContext("2d");
+  lc.clearRect(0,0,1024,1024);
+  composite();
+});
+
+upload.addEventListener("change", async ()=>{
+  const f = upload.files?.[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = ()=>{
+    const oc = layers[2].canvas.getContext("2d");
+    oc.clearRect(0,0,1024,1024);
+    // fit cover
+    const s = Math.max(1024/img.width, 1024/img.height);
+    const dw = img.width*s, dh = img.height*s;
+    const dx = (1024 - dw)/2, dy = (1024 - dh)/2;
+    oc.drawImage(img, dx, dy, dw, dh);
+    composite();
+  };
+  img.src = URL.createObjectURL(f);
+  upload.value = "";
+});
+
+function drawLine(lc, a, b, erase=false){
+  lc.save();
+  lc.lineCap="round";
+  lc.lineJoin="round";
+  lc.lineWidth = Number(sizeInput.value);
+  lc.strokeStyle = colorInput.value;
+  lc.globalCompositeOperation = erase ? "destination-out" : "source-over";
+  lc.beginPath();
+  lc.moveTo(a.x,a.y);
+  lc.lineTo(b.x,b.y);
+  lc.stroke();
+  lc.restore();
+}
+
+function addTextAt(pos){
+  snapshot();
+  const lc = layers[1].canvas.getContext("2d");
+  lc.save();
+  lc.textAlign="center"; lc.textBaseline="middle";
+  lc.font = `900 ${Math.max(48, Number(sizeInput.value)*3)}px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto`;
+  lc.shadowColor="rgba(0,0,0,0.45)";
+  lc.shadowBlur=16;
+  lc.lineWidth = 10;
+  lc.strokeStyle="rgba(0,0,0,0.35)";
+  lc.strokeText(textValue.value || "D", pos.x, pos.y);
+  lc.fillStyle = colorInput.value;
+  lc.fillText(textValue.value || "D", pos.x, pos.y);
+  lc.restore();
+  composite();
+}
+
+function addStickerAt(pos){
+  snapshot();
+  const lc = layers[1].canvas.getContext("2d");
+  const s = Math.max(64, Number(sizeInput.value)*3);
+  lc.save();
+  lc.textAlign="center"; lc.textBaseline="middle";
+  lc.font = `900 ${s}px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto`;
+  lc.shadowColor="rgba(0,0,0,0.4)";
+  lc.shadowBlur=14;
+  lc.fillText(stickerValue.value, pos.x, pos.y);
+  lc.restore();
+  composite();
+}
+
+/* Pointer events */
+canvas.addEventListener("pointerdown", (ev)=>{
+  canvas.setPointerCapture(ev.pointerId);
+  const pos = pointerPos(ev);
+
+  if (tool==="text"){ addTextAt(pos); return; }
+  if (tool==="sticker"){ addStickerAt(pos); return; }
+
+  if (activeLayer !== 1) activeLayer = 1, renderLayersUI(); // drawing always on Draw layer
+  snapshot();
+  drawing = true;
+  last = pos;
+});
+
+canvas.addEventListener("pointermove", (ev)=>{
+  if (!drawing) return;
+  const pos = pointerPos(ev);
+  const lc = layers[1].canvas.getContext("2d");
+  if (tool==="brush") drawLine(lc, last, pos, false);
+  if (tool==="eraser") drawLine(lc, last, pos, true);
+  last = pos;
+  composite();
+});
+
+canvas.addEventListener("pointerup", ()=>{
+  drawing = false; last = null;
+});
+
+/* -------------------- Export (circle PNG) -------------------- */
+function exportPNG(size){
+  const out = document.createElement("canvas");
+  out.width=size; out.height=size;
+  const o = out.getContext("2d");
+
+  // composite full size to temp
+  const tmp = document.createElement("canvas");
+  tmp.width=1024; tmp.height=1024;
+  const t = tmp.getContext("2d");
+  t.clearRect(0,0,1024,1024);
+  for (const L of layers){
+    if (!L.visible) continue;
+    t.drawImage(L.canvas,0,0);
+  }
+
+  // circular clip and scale
+  o.save();
+  o.beginPath();
+  o.arc(size/2,size/2,size*0.48,0,Math.PI*2);
+  o.closePath();
+  o.clip();
+  o.drawImage(tmp, 0,0,1024,1024, 0,0,size,size);
+  o.restore();
+
+  // download
+  const a = document.createElement("a");
+  a.download = `diego-skin-${size}.png`;
+  a.href = out.toDataURL("image/png");
+  a.click();
+}
+
+$("#export512").addEventListener("click", ()=>exportPNG(512));
+$("#export1024").addEventListener("click", ()=>exportPNG(1024));
+
+/* -------------------- Chat render + actions -------------------- */
+function renderChat(){
+  chatList.innerHTML = "";
+  for (const m of messages){
+    const wrap = document.createElement("div");
+    wrap.className = "msg";
+    wrap.dataset.id = m.id;
+
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.textContent = m.role==="user" ? "U" : "D";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.innerHTML = `<span><b>${m.role==="user" ? "You" : "SkinBot"}</b> • ${m.time}</span>
+                      <span class="kbd" style="font-size:11px">${m.role==="bot" ? "generated" : "prompt"}</span>`;
+
+    const text = document.createElement("div");
+    text.className = "text";
+    text.textContent = m.text;
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.innerHTML = `
+      <button class="btn small" data-act="copy">Copy</button>
+      <button class="btn small" data-act="edit">Edit</button>
+      <button class="btn small danger" data-act="delete">Delete</button>
+    `;
+
+    // reactions
+    const reacts = document.createElement("div");
+    reacts.className = "reactions";
+    REACTS.forEach(e=>{
+      const count = (m.reactions?.[e] || 0);
+      const r = document.createElement("div");
+      r.className = "react" + (count>0 ? " active":"");
+      r.dataset.react = e;
+      r.innerHTML = `<span>${e}</span><span class="count">${count}</span>`;
+      reacts.appendChild(r);
+    });
+
+    bubble.appendChild(meta);
+    bubble.appendChild(text);
+
+    // skin preview if bot
+    if (m.role==="bot" && m.skinDataURL){
+      const pv = document.createElement("div");
+      pv.className = "preview";
+      pv.innerHTML = `
+        <div class="thumb"><img src="${m.skinDataURL}" alt="skin preview"/></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start">
+          <button class="btn small primary" data-act="editSkin">Open in Editor</button>
+          <button class="btn small" data-act="download">Download PNG</button>
+          <button class="btn small" data-act="reroll">Reroll</button>
+          <div class="kbd" style="font-size:11px">seed: ${m.seed}</div>
+        </div>
+      `;
+      bubble.appendChild(pv);
+    }
+
+    bubble.appendChild(actions);
+    bubble.appendChild(reacts);
+
+    // handlers
+    bubble.addEventListener("click", async (ev)=>{
+      const act = ev.target?.dataset?.act;
+      const react = ev.target?.dataset?.react;
+
+      if (react){
+        m.reactions = m.reactions || {};
+        m.reactions[react] = (m.reactions[react]||0) ? 0 : 1; // toggle 0/1 for simplicity
+        saveMsgs();
+        renderChat();
+        return;
+      }
+
+      if (!act) return;
+
+      if (act==="copy"){
+        const toCopy = (m.role==="bot" && m.promptUsed) ? `Prompt: ${m.promptUsed}\nSeed: ${m.seed}` : m.text;
+        await copyToClipboard(toCopy);
+        return;
+      }
+
+      if (act==="edit"){
+        const newText = prompt("Edit message:", m.text);
+        if (newText === null) return;
+        m.text = newText;
+        saveMsgs();
+        renderChat();
+        return;
+      }
+
+      if (act==="delete"){
+        messages = messages.filter(x=>x.id!==m.id);
+        saveMsgs();
+        renderChat();
+        return;
+      }
+
+      if (act==="download" && m.skinDataURL){
+        const a=document.createElement("a");
+        a.download = `diego-skin.png`;
+        a.href = m.skinDataURL;
+        a.click();
+        return;
+      }
+
+      if (act==="editSkin" && m.skinDataURL){
+        // load into base layer
+        await loadBaseFromDataURL(m.skinDataURL);
+        // clear draw layer
+        const lc = layers[1].canvas.getContext("2d");
+        lc.clearRect(0,0,1024,1024);
+        // clear overlay too (keep if you want)
+        composite();
+        return;
+      }
+
+      if (act==="reroll"){
+        const promptUsed = m.promptUsed || m.text;
+        const {dataURL, seed} = generateSkinDataURL(promptUsed, null);
+        m.skinDataURL = dataURL;
+        m.seed = seed;
+        m.time = nowTime();
+        saveMsgs();
+        renderChat();
+        return;
+      }
+    });
+
+    wrap.appendChild(av);
+    wrap.appendChild(bubble);
+    chatList.appendChild(wrap);
+  }
+}
+
+async function loadBaseFromDataURL(dataURL){
+  return new Promise((resolve)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const bc = layers[0].canvas.getContext("2d");
+      bc.clearRect(0,0,1024,1024);
+      // draw centered cover
+      const s = Math.max(1024/img.width, 1024/img.height);
+      const dw = img.width*s, dh = img.height*s;
+      const dx = (1024 - dw)/2, dy = (1024 - dh)/2;
+      bc.drawImage(img, dx, dy, dw, dh);
+      composite();
+      resolve();
+    };
+    img.src = dataURL;
+  });
+}
+
+/* -------------------- Send prompt -> bot generates skin -------------------- */
+function sendPrompt(){
+  const p = promptInput.value.trim();
+  if (!p) return;
+  addMessage("user", p);
+  promptInput.value = "";
+
+  // bot response (offline)
+  const gen = generateSkinDataURL(p);
+  const botMsg = addMessage("bot",
+    `Generated skin for: “${p}”\nTip: add words like galaxy / camo / stripes / glitch / metal / carbon / lava / ice / neon / eyes\nYou can Open in Editor to improve it.`,
+    { skinDataURL: gen.dataURL, seed: gen.seed, promptUsed: p }
+  );
+
+  // auto-load into editor base
+  loadBaseFromDataURL(botMsg.skinDataURL);
+}
+
+sendBtn.addEventListener("click", sendPrompt);
+promptInput.addEventListener("keydown", (e)=>{
+  if (e.key==="Enter") sendPrompt();
+});
+
+/* -------------------- First run default messages -------------------- */
+function bootstrap(){
+  renderLayersUI();
+  composite();
+
+  if (!messages.length){
+    addMessage("bot",
+      "Hi! I’m SkinBot (offline). Write a prompt and I’ll generate a professional skin.\nExamples:\n• neon green galaxy with eyes\n• gold metal carbon fiber\n• purple glitch cyber\n• green camo military",
+      {}
+    );
+  } else {
+    renderChat();
+  }
+
+  // load last bot skin if exists
+  const lastBot = [...messages].reverse().find(m=>m.role==="bot" && m.skinDataURL);
+  if (lastBot) loadBaseFromDataURL(lastBot.skinDataURL);
+
+  scrollChatBottom();
+}
+bootstrap();
+</script>
+</body>
+</html>
